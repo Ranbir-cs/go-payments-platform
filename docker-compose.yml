@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: payments
+      POSTGRES_PASSWORD: payments
+      POSTGRES_DB: payments
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payments"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    command: ["api"]
+    environment:
+      DATABASE_URL: postgres://payments:payments@db:5432/payments?sslmode=disable
+      MIGRATIONS_DIR: /migrations
+      ADDR: ":8080"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: ["worker"]
+    environment:
+      DATABASE_URL: postgres://payments:payments@db:5432/payments?sslmode=disable
+      # Point this at your merchant endpoint. https://example.com/webhooks is a
+      # placeholder; deliveries will retry and dead-letter until it is reachable.
+      MERCHANT_WEBHOOK_URL: https://example.com/webhooks
+      WEBHOOK_SECRET: whsec_change_me
+    depends_on:
+      db:
+        condition: service_healthy
