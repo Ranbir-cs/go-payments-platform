@@ -15,4 +15,4 @@ COPY migrations /migrations
 USER app
 ENV MIGRATIONS_DIR=/migrations
 EXPOSE 8080
-ENTRYPOINT ["api"]
+CMD ["api"]
